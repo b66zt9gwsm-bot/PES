@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Punch In/Out Time Tracker</title>
+
+  <style>
+
+    body {
+
+      font-family: Arial, sans-serif;
+
+      background: #f5f5f5;
+
+      margin: 0;
+
+      padding: 20px;
+
+    }
+
+    .container {
+
+      max-width: 800px;
+
+      margin: auto;
+
+      background: white;
+
+      padding: 20px;
+
+      border-radius: 10px;
+
+    }
+
+    h1 {
+
+      text-align: center;
+
+    }
+
+    .row {
+
+      display: flex;
+
+      gap: 10px;
+
+      justify-content: center;
+
+      margin-bottom: 20px;
+
+    }
+
+    button {
+
+      padding: 10px 15px;
+
+      border: none;
+
+      border-radius: 6px;
+
+      cursor: pointer;
+
+    }
+
+    .in { background: #28a745; color: white; }
+
+    .out { background: #dc3545; color: white; }
+
+    .clear { background: #6c757d; color: white; }
+
+    table {
+
+      width: 100%;
+
+      border-collapse: collapse;
+
+      margin-top: 20px;
+
+    }
+
+    th, td {
+
+      border: 1px solid #ddd;
+
+      padding: 8px;
+
+      text-align: center;
+
+    }
+
+    th {
+
+      background: #007bff;
+
+      color: white;
+
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>Punch In/Out Weekly Tracker</h1>
+
+  <div class="row">
+
+    <button class="in" onclick="punchIn()">Punch In</button>
+
+    <button class="out" onclick="punchOut()">Punch Out</button>
+
+    <button class="clear" onclick="clearData()">Clear Week</button>
+
+  </div>
+
+  <p id="status"></p>
+
+  <table>
+
+    <thead>
+
+      <tr>
+
+        <th>Day</th>
+
+        <th>Punch In</th>
+
+        <th>Punch Out</th>
+
+        <th>Hours</th>
+
+      </tr>
+
+    </thead>
+
+    <tbody id="tableBody"></tbody>
+
+  </table>
+
+</div>
+
+<script>
+
+  let data = JSON.parse(localStorage.getItem('timeData')) || {};
+
+  function getTodayKey() {
+
+    const d = new Date();
+
+    return d.toISOString().split('T')[0];
+
+  }
+
+  function formatTime(ts) {
+
+    if (!ts) return "-";
+
+    return new Date(ts).toLocaleTimeString();
+
+  }
+
+  function calcHours(inTime, outTime) {
+
+    if (!inTime || !outTime) return 0;
+
+    return ((outTime - inTime) / (1000 * 60 * 60)).toFixed(2);
+
+  }
+
+  function punchIn() {
+
+    const today = getTodayKey();
+
+    if (!data[today]) data[today] = {};
+
+    data[today].in = Date.now();
+
+    localStorage.setItem('timeData', JSON.stringify(data));
+
+    render();
+
+  }
+
+  function punchOut() {
+
+    const today = getTodayKey();
+
+    if (!data[today]) data[today] = {};
+
+    data[today].out = Date.now();
+
+    localStorage.setItem('timeData', JSON.stringify(data));
+
+    render();
+
+  }
+
+  function clearData() {
+
+    if (confirm("Clear all weekly data?")) {
+
+      data = {};
+
+      localStorage.removeItem('timeData');
+
+      render();
+
+    }
+
+  }
+
+  function render() {
+
+    const tbody = document.getElementById('tableBody');
+
+    tbody.innerHTML = "";
+
+    const sortedDays = Object.keys(data).sort().reverse();
+
+    sortedDays.forEach(day => {
+
+      const row = data[day];
+
+      const tr = document.createElement('tr');
+
+      const hours = calcHours(row.in, row.out);
+
+      tr.innerHTML = `
+
+        <td>${day}</td>
+
+        <td>${formatTime(row.in)}</td>
+
+        <td>${formatTime(row.out)}</td>
+
+        <td>${hours}</td>
+
+      `;
+
+      tbody.appendChild(tr);
+
+    });
+
+    const today = getTodayKey();
+
+    const todayData = data[today] || {};
+
+    document.getElementById('status').innerText =
+
+      todayData.in && !todayData.out
+
+        ? "Status: Working (punched in)"
+
+        : "Status: Not clocked in";
+
+  }
+
+  render();
+
+</script>
+
+</body>
+
+</html>
